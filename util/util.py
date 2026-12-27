@@ -2,6 +2,7 @@ import os.path
 from os import listdir, stat, path
 import random
 import hashlib
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from server.storage import Storage
 from server.storage import Content
@@ -16,6 +17,22 @@ class Util:
     @classmethod
     def generate_userid(cls):
         return str(Storage.free_ids.pop())
+
+    @classmethod
+    def is_ttl_expired(cls, last_login, now=None):
+        """Return whether 30 days have passed since the login date or datetime.
+
+        If supplied, now must match last_login's type and timezone awareness.
+        """
+        if isinstance(last_login, datetime):
+            # Compare elapsed time even when the local UTC offset changes.
+            if last_login.tzinfo is not None:
+                last_login = last_login.astimezone(timezone.utc)
+            if now is None:
+                now = datetime.now(last_login.tzinfo)
+        elif now is None:
+            now = date.today()
+        return now - last_login >= timedelta(days=30)
 
     @classmethod
     def browse_dir(cls, dir_name):
